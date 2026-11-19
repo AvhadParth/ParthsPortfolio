@@ -113,20 +113,6 @@ export const startProjectId = 'sasva'
 
 export const projects = [
   {
-    id: 'sasva',
-    title: 'SASVA',
-    category: 'Luxury Fragrance E-commerce',
-    year: '',
-    summary: 'E-commerce website for Śasva, a luxury Indian eau de parfum house launching in Dubai and the United States.',
-    description: 'Perfumes with two names, a story each, and hand-illustrated gift boxes. In development.',
-    technologies: [],
-    // Development preview; swap in the brand's own domain once it goes live.
-    links: [{ label: 'Live preview', href: 'https://sasvapafums.vercel.app' }],
-    ...media('sasva'),
-    gallery: [2, 3, 4, 5].map((n) => `/images/projects/sasva-${n}.webp`),
-    palette: ['#1c1410', '#d9a441', '#f4ead8'],
-  },
-  {
     id: 'libre',
     title: 'Libre',
     category: '3D E-commerce',
@@ -162,6 +148,20 @@ export const projects = [
     ...media('little-cubbie'),
     gallery: [2, 3, 4, 5].map((n) => `/images/projects/little-cubbie-${n}.webp`),
     palette: ['#bfe3ff', '#2f3fd8', '#1d2559'],
+  },
+  {
+    id: 'sasva',
+    title: 'SASVA',
+    category: 'Luxury Fragrance E-commerce',
+    year: '',
+    summary: 'E-commerce website for Śasva, a luxury Indian eau de parfum house launching in Dubai and the United States.',
+    description: 'Perfumes with two names, a story each, and hand-illustrated gift boxes. In development.',
+    technologies: [],
+    // Development preview; swap in the brand's own domain once it goes live.
+    links: [{ label: 'Live preview', href: 'https://sasvapafums.vercel.app' }],
+    ...media('sasva'),
+    gallery: [2, 3, 4, 5].map((n) => `/images/projects/sasva-${n}.webp`),
+    palette: ['#1c1410', '#d9a441', '#f4ead8'],
   },
   {
     id: 'aeroplane-rice',
