@@ -158,7 +158,7 @@ export const projects = [
     description: 'Perfumes with two names, a story each, and hand-illustrated gift boxes. In development.',
     technologies: [],
     // Development preview; swap in the brand's own domain once it goes live.
-    links: [{ label: 'Live preview', href: 'https://sasvapafums.vercel.app' }],
+    links: [{ label: 'Live preview', href: 'https://sasva-parfums.vercel.app' }],
     ...media('sasva'),
     gallery: [2, 3, 4, 5].map((n) => `/images/projects/sasva-${n}.webp`),
     palette: ['#1c1410', '#d9a441', '#f4ead8'],
