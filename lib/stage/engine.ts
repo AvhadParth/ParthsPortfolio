@@ -97,12 +97,15 @@ const CARD_FRAG = /* glsl */ `
     float bias = clamp(abs(vDepth - uFocus) / uFocus * uDof, 0.0, 4.0);
     vec3 col = texture(uMap, uv, bias).rgb;
     col = mix(uBg * 0.9 + 0.06, col, uReady);
-    if (!gl_FrontFacing) col *= 0.7;
-    col *= mix(0.74, 1.0, vFacing);
+    // a little shade on the backs and on cards turned away, so they still read as 3D
+    if (!gl_FrontFacing) col *= 0.85;
+    col *= mix(0.9, 1.0, vFacing);
     col += uHover * 0.05;
     float fog = smoothstep(uFogNear, uFogFar, vDepth);
     col = mix(col, uBg, fog * 0.9);
     gl_FragColor = vec4(col, edge * uAlpha);
+    // textures are decoded to linear for blending; convert back for the screen
+    #include <colorspace_fragment>
   }
 `
 
@@ -142,6 +145,7 @@ const TEXT_FRAG = /* glsl */ `
     }
     acc /= 9.0;
     gl_FragColor = vec4(acc.rgb / max(acc.a, 1e-4), acc.a * uAlpha);
+    #include <colorspace_fragment>
   }
 `
 
@@ -195,12 +199,14 @@ export class CardStage {
   hovered = -1
   /** last computed: index of the card at the centre of the strip */
   stripCenter = -1
+  /** last computed: index of the ribbon card crossing the middle of the screen */
+  ribbonCenter = -1
   current: { a: Formation; b: Formation; mix: number; pa: number; pb: number } = { a: 'ribbon', b: 'ribbon', mix: 0, pa: 0, pb: 0 }
-  bg = new THREE.Color('#e4e4e0')
+  bg = new THREE.Color('#e8e1d4')
   shadowStrength = 1
-  private paper = new THREE.Color('#e4e4e0')
+  private paper = new THREE.Color('#e8e1d4')
   private night = new THREE.Color('#0b0c10')
-  private blue = new THREE.Color('#2b3dff')
+  private brown = new THREE.Color('#3a2418')
 
   // scratch
   private X = new THREE.Vector3()
@@ -285,9 +291,9 @@ export class CardStage {
     this.segments = s
   }
 
-  /** Fog colour follows the page behind the canvas: paper → night → blue. */
-  setTone(dark: number, blue: number) {
-    this.bg.copy(this.paper).lerp(this.night, dark).lerp(this.blue, blue)
+  /** Fog colour follows the page behind the canvas: paper → night → brown. */
+  setTone(dark: number, brown: number) {
+    this.bg.copy(this.paper).lerp(this.night, dark).lerp(this.brown, brown)
     this.shadowStrength = 1 - dark
   }
 
@@ -471,11 +477,11 @@ export class CardStage {
     const h = this.vh
     const D = this.D
     const t = (i + 0.5) / n
-    // two piles with a gap in the middle for the words and the pulled cards
-    let s = t < 0.5 ? t * 0.8 : 0.6 + (t - 0.5) * 0.8
+    // one continuous diagonal pile
+    let s = t
     s += p * 0.05 + Math.sin(this.time * 0.25 + i) * 0.002
-    const A = this.mobile ? [-0.95, -0.42, 0.18] : [-0.34, -0.82, 0.28]
-    const B = this.mobile ? [0.95, 0.02, -0.7] : [0.72, 0.68, -0.75]
+    const A = this.mobile ? [-0.9, -0.3, 0.2] : [-0.34, -0.82, 0.28]
+    const B = this.mobile ? [0.95, 0.06, -0.38] : [0.72, 0.68, -0.75]
     o.p.set(
       (A[0] + (B[0] - A[0]) * s) * w,
       (A[1] + (B[1] - A[1]) * s) * h + Math.sin(s * Math.PI) * 0.06 * h,
@@ -483,7 +489,7 @@ export class CardStage {
     )
     this.E.set(0.32, -0.92, 0.42)
     o.q.setFromEuler(this.E)
-    const cw = this.mobile ? w * 0.42 : Math.min(w * 0.2, 340)
+    const cw = this.mobile ? w * 0.56 : Math.min(w * 0.25, 420)
     o.w = cw
     o.h = cw * AR
     o.bend = 0
@@ -495,7 +501,7 @@ export class CardStage {
     const h = this.vh
     const cols = this.mobile ? 2 : count <= 2 ? count : count <= 6 ? 3 : 4
     const rows = Math.ceil(count / cols)
-    const cw = this.mobile ? w * 0.4 : count <= 2 ? Math.min(w * 0.19, 300) : count <= 6 ? Math.min(w * 0.135, 220) : Math.min(w * 0.105, 170)
+    const cw = this.mobile ? w * 0.44 : count <= 2 ? Math.min(w * 0.22, 340) : count <= 6 ? Math.min(w * 0.155, 250) : Math.min(w * 0.12, 190)
     const ch = cw * AR
     const gap = cw * 0.08
     const r = Math.floor(slot / cols)
@@ -517,10 +523,11 @@ export class CardStage {
 
   private stripGeometry() {
     const w = this.vw
-    const cw = this.mobile ? w * 0.62 : Math.min(w * 0.17, 300)
+    const cw = this.mobile ? w * 0.62 : Math.min(w * 0.19, 340)
     const ch = this.mobile ? cw * 1.42 : cw * AR
-    const R = this.mobile ? w * 0.5 : w * 0.46
-    return { cw, ch, R, step: (cw * 1.05) / R }
+    // a tight radius so the band visibly wraps around the viewer
+    const R = this.mobile ? w * 0.5 : w * 0.38
+    return { cw, ch, R, step: (cw * 1.06) / R }
   }
 
   private strip(o: Pose, i: number, p: number) {
@@ -530,12 +537,15 @@ export class CardStage {
     const k = this.mobile ? 0 : Math.min(4, (n - 1) / 2)
     const c = k + p * (n - 1 - 2 * k)
     const a = (i - c) * step
-    o.p.set(R * Math.sin(a), this.mobile ? -this.vh * 0.02 : -this.vh * 0.04, R * (1 - Math.cos(a)))
+    // the card arriving at the centre grows a little
+    const near = 1 - clamp(Math.abs(a) / step)
+    const grow = 1 + (this.mobile ? 0.04 : 0.1) * near * near * (3 - 2 * near)
+    o.p.set(R * Math.sin(a), this.mobile ? -this.vh * 0.02 : -this.vh * 0.06, R * (1 - Math.cos(a)) + near * 20)
     o.q.setFromAxisAngle(this.Y.set(0, 1, 0), -a)
-    o.w = cw
-    o.h = ch
+    o.w = cw * grow
+    o.h = ch * grow
     o.bend = 1 / R
-    o.alpha = clamp((1.45 - Math.abs(a)) * 4)
+    o.alpha = clamp(((this.mobile ? 1.45 : 1.7) - Math.abs(a)) * 4)
   }
 
   private tunnelGeometry() {
@@ -651,6 +661,8 @@ export class CardStage {
     const stackWeight = st.a === 'stack' ? 1 - st.mix : st.b === 'stack' ? st.mix : 0
     const n = this.cards.length
     let best = Infinity
+    let bestRibbon = Infinity
+    const ribbonOnly = st.a === 'ribbon' && st.mix === 0
     this.cards.forEach((c, i) => {
       c.pull = damp(c.pull, this.pulledList.includes(i) ? 1 : 0, 5, dt)
       c.hover = damp(c.hover, this.hovered === i ? 1 : 0, 10, dt)
@@ -698,7 +710,15 @@ export class CardStage {
         s.material.uniforms.uStrength.value = 0.2 * this.shadowStrength * (1 + stackWeight * 0.4)
       }
 
-      if (st.a === 'strip' && st.mix === 0) {
+      if (ribbonOnly && o.alpha > 0.5 && o.p.y < this.vh * 0.1) {
+        const d = Math.abs(o.p.x)
+        if (d < bestRibbon) {
+          bestRibbon = d
+          this.ribbonCenter = i
+        }
+      }
+      // only visible cards: one behind the viewer also sits at x = 0
+      if (st.a === 'strip' && st.mix === 0 && o.alpha > 0.5) {
         const d = Math.abs(o.p.x)
         if (d < best) {
           best = d
@@ -707,6 +727,7 @@ export class CardStage {
       }
     })
     if (!(st.a === 'strip' && st.mix === 0)) this.stripCenter = -1
+    if (!ribbonOnly) this.ribbonCenter = -1
     void n
 
     this.renderer.render(this.scene, this.camera)

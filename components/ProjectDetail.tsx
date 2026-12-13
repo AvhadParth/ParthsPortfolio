@@ -60,7 +60,7 @@ export default function ProjectDetail({ project, titleId, slotRef, mediaRef }: P
             className="pill pill-dark mt-8 h-12 px-6 text-base"
           >
             {project.urlLabel === 'Live site' ? 'Visit the live site' : 'Visit the live preview'}
-            <span className="text-white/60">{hostOf(project.url)}</span>
+            <span className="opacity-60">{hostOf(project.url)}</span>
           </a>
         </div>
       </div>
@@ -74,7 +74,7 @@ export default function ProjectDetail({ project, titleId, slotRef, mediaRef }: P
               width={STILL_SIZE.width}
               height={STILL_SIZE.height}
               sizes="(min-width: 1240px) 600px, (min-width: 640px) 50vw, 100vw"
-              alt={`${project.title} website, screen ${n + 1}`}
+              alt={`${project.title} ${project.category.toLowerCase()} website, screen ${n + 1}`}
               className="h-auto w-full rounded-[14px] bg-white shadow-[0_20px_40px_-24px_rgb(0_0_0/0.4)]"
             />
           ))}

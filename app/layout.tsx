@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Instrument_Serif } from 'next/font/google'
 import './globals.css'
+import { DESCRIPTION, KEYWORDS, SITE, TITLE } from '@/lib/site'
 
 const serif = Instrument_Serif({
   variable: '--font-instrument',
@@ -16,23 +17,25 @@ const sans = Geist({
   display: 'swap',
 })
 
-const SITE = 'https://parths-portfolio.vercel.app'
-const TITLE = 'Parth Avhad: websites that feel alive'
-const DESCRIPTION =
-  'Eleven brand websites by Parth Avhad, a developer in Mumbai: The Watch Scanner, Libre, Shiorra, Yobo, ŚASVA, Aeroplane Rice and more.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: TITLE, template: '%s | Parth Avhad' },
   description: DESCRIPTION,
+  keywords: KEYWORDS,
+  authors: [{ name: 'Parth Avhad', url: SITE }],
+  creator: 'Parth Avhad',
+  category: 'Web design and development',
   alternates: { canonical: '/' },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
   openGraph: {
     type: 'website',
     url: SITE,
     siteName: 'Parth Avhad',
+    locale: 'en_IN',
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'A ribbon of website screenshots flowing through the headline' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Websites by Parth Avhad: a ribbon of project screenshots flowing through the headline' }],
   },
   twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og-image.jpg'] },
   icons: {
@@ -45,7 +48,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#e4e4e0',
+  themeColor: '#e8e1d4',
   colorScheme: 'light',
 }
 

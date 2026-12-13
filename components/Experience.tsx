@@ -1,13 +1,15 @@
 'use client'
 
 import Image from 'next/image'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Lenis from 'lenis'
 import { projects, VIDEO_SIZE } from '@/data/projects'
 import { profile } from '@/data/profile'
 import { getMotion, setMotionPaused, subscribeMotion, useMotion } from '@/lib/motion'
 import type { CardStage, CardSpec, Segment } from '@/lib/stage/engine'
 import ProjectDialog, { type Origin } from './ProjectDialog'
+import Contact from './Contact'
+import LocalTime from './LocalTime'
 
 /* ---------- Data ---------- */
 
@@ -33,14 +35,24 @@ const SECTORS = (() => {
 })()
 
 const NAV = [
+  { id: 'about', label: 'About' },
   { id: 'index', label: 'Index' },
   { id: 'work', label: 'Work' },
-  { id: 'about', label: 'About' },
   { id: 'contact', label: 'Contact' },
 ] as const
 
 const INTRO_WORDS = profile.intro.split(' ')
-const BLUE_WORDS = new Set(['memorable', 'design,', 'technology', 'interaction.'])
+const HOT_WORDS = new Set(['memorable', 'design,', 'technology', 'interaction.'])
+
+/** What the brands sell, each with the site that sells it. */
+const PRODUCTS = [
+  { word: 'watches', id: 'the-watch-scanner' },
+  { word: 'wine', id: 'libre' },
+  { word: 'perfume', id: 'sasva' },
+  { word: 'rice', id: 'aeroplane-rice' },
+].map((x) => ({ ...x, poster: projects.find((p) => p.id === x.id)?.media.poster ?? null }))
+
+type Tone = 'paper' | 'night' | 'brown' | 'orange'
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
@@ -74,7 +86,8 @@ export default function Experience() {
   const [sector, setSector] = useState<string | null>(null)
   const [stripProject, setStripProject] = useState(0)
   const [active, setActive] = useState<string | null>(null)
-  const [tone, setTone] = useState<'dark' | 'light'>('dark')
+  const [tone, setTone] = useState<Tone>('paper')
+  const [ribbonProject, setRibbonProject] = useState<number | null>(null)
   const motion = useMotion()
 
   const pulled = useMemo(
@@ -129,40 +142,59 @@ export default function Experience() {
       geo.contact = m(contactRef.current)
     }
 
+    // The opening: the ribbon curls into a tunnel (about), then the cards
+    // land in the pile (index) and finally bend into the strip.
     const segments = (): Segment[] => {
       const { H } = geo
+      const A = geo.about[0]
+      const aboutEnd = A + geo.about[1] - H
       const I = geo.index[0]
       const indexEnd = I + geo.index[1] - H
       const S = geo.strip[0]
       const stripEnd = S + geo.strip[1] - H
-      const A = geo.about[0]
-      const aboutEnd = A + geo.about[1] - H
       const holdEnd = indexEnd - 0.35 * H
       return [
         { from: 0, to: 0.3 * H, a: 'ribbon', b: 'ribbon', pa: [0, 0], pb: [0, 0] },
-        { from: 0.3 * H, to: I - 0.05 * H, a: 'ribbon', b: 'stack', pa: [0, 0], pb: [0, 0] },
+        { from: 0.3 * H, to: A + 0.1 * H, a: 'ribbon', b: 'tunnel', pa: [0, 0], pb: [0, 0] },
+        { from: A + 0.1 * H, to: aboutEnd, a: 'tunnel', b: 'tunnel', pa: [0, 1], pb: [0, 0] },
+        { from: aboutEnd, to: I - 0.05 * H, a: 'tunnel', b: 'stack', pa: [1, 1], pb: [0, 0] },
         { from: I - 0.05 * H, to: holdEnd, a: 'stack', b: 'stack', pa: [0, 1], pb: [0, 0] },
         { from: holdEnd, to: S + 0.1 * H, a: 'stack', b: 'strip', pa: [1, 1], pb: [0, 0] },
         { from: S + 0.1 * H, to: stripEnd, a: 'strip', b: 'strip', pa: [0, 1], pb: [0, 0] },
-        { from: stripEnd, to: A + 0.1 * H, a: 'strip', b: 'tunnel', pa: [1, 1], pb: [0, 0] },
-        { from: A + 0.1 * H, to: aboutEnd, a: 'tunnel', b: 'tunnel', pa: [0, 1], pb: [0, 0] },
       ]
     }
 
     // Navigation state works with or without WebGL.
     let lastActive: string | null = null
-    let lastTone = 'dark'
+    let lastTone: Tone = 'paper'
+    // with WebGL the opening fades the whole page to night; -1 = not in use
+    let glDark = -1
     const updateNav = (y: number) => {
       const mid = y + geo.H * 0.45
+      const order: [string, number][] = [
+        ['about', geo.about[0]],
+        ['index', geo.index[0]],
+        ['work', geo.work[0]],
+        ['contact', geo.contact[0]],
+      ]
       let a: string | null = null
-      if (mid >= geo.contact[0]) a = 'contact'
-      else if (mid >= geo.work[0]) a = 'work'
-      else if (mid >= geo.about[0]) a = 'about'
-      else if (mid >= geo.index[0]) a = 'index'
+      for (const [id, start] of order) if (mid >= start) a = id
       if (a !== lastActive) setActive((lastActive = a))
       const top = y + 30
-      const t = top >= geo.about[0] ? 'light' : 'dark'
-      if (t !== lastTone) setTone((lastTone = t) as 'dark' | 'light')
+      const aboutBottom = geo.about[0] + geo.about[1]
+      const t: Tone =
+        top >= geo.contact[0]
+          ? 'brown'
+          : top >= geo.work[0]
+            ? 'brown'
+            : glDark >= 0
+              ? glDark > 0.5
+                ? 'night'
+                : 'paper'
+              : top >= geo.about[0] && top < aboutBottom
+                ? 'night'
+                : 'paper'
+      if (t !== lastTone) setTone((lastTone = t))
     }
 
     let disposed = false
@@ -182,6 +214,8 @@ export default function Experience() {
       if (disposed) return
       let lastY = -1
       let lastStrip = -1
+      let lastRibbon = -1
+      let lastBg = ''
       let visible = true
       const words = wordsRef.current ? [...wordsRef.current.querySelectorAll<HTMLElement>('.w')] : []
       const lit: boolean[] = words.map(() => false)
@@ -328,7 +362,30 @@ export default function Experience() {
             labelRef.current.style.translate = `${px + 16}px ${py + 18}px`
           }
         }
+        // the ribbon card crossing the headline names itself in the hero corner
+        if (s.ribbonCenter >= 0) {
+          const p = s.cardProject(s.ribbonCenter)
+          if (p !== lastRibbon) setRibbonProject((lastRibbon = p))
+        }
+        // centre of the strip drives the label beneath it (checked every frame: a card can settle after scrolling stops)
+        if (s.stripCenter >= 0 && s.stripCenter !== lastStrip) {
+          lastStrip = s.stripCenter
+          setStripProject(s.cardProject(lastStrip))
+        }
         if (!scrolled) return
+
+        // the page fades to night as the ribbon curls into the tunnel, and
+        // back to sand as the cards land in the pile
+        const aboutOut = geo.about[0] + geo.about[1] - H
+        const dark = Math.min(
+          clamp((y - (geo.about[0] - 1.1 * H)) / (0.9 * H)),
+          1 - clamp((y - (aboutOut + 0.4 * H)) / (0.55 * H)),
+        )
+        s.setTone(dark, 0)
+        glDark = dark
+        const bg = '#' + s.bg.getHexString()
+        if (bg !== lastBg) root.style.backgroundColor = lastBg = bg
+
         updateNav(y)
 
         // hero headline: blur sideways and fade as the ribbon turns into the pile
@@ -356,17 +413,10 @@ export default function Experience() {
         })
 
         // fog colour follows the page colour behind the canvas
-        const dark = clamp((y - (geo.about[0] - 0.55 * H)) / (0.5 * H))
-        const blue = clamp((y - (geo.about[0] + geo.about[1] - 1.9 * H)) / (0.9 * H))
-        s.setTone(dark, blue)
 
-        // centre of the strip drives the label beneath it
-        if (s.stripCenter >= 0 && s.stripCenter !== lastStrip) {
-          lastStrip = s.stripCenter
-          setStripProject(s.cardProject(lastStrip))
-        }
 
-        const v = y < geo.about[0] + geo.about[1] - H * 0.9
+        // the work section covers the canvas once it reaches the top
+        const v = y < geo.work[0]
         if (v !== visible) {
           visible = v
           s.setVisible(v)
@@ -395,6 +445,7 @@ export default function Experience() {
       l?.destroy()
       lenis.current = null
       document.body.style.cursor = ''
+      root.style.backgroundColor = ''
     }
   }, [])
 
@@ -433,7 +484,7 @@ export default function Experience() {
           style={{ '--scene-h': '175svh' } as CSSProperties}
           aria-labelledby="hero-title"
         >
-          <div ref={heroPinRef} className="scene-pin layer grid min-h-svh place-items-center px-5">
+          <div ref={heroPinRef} className="scene-pin layer grid min-h-svh place-items-center px-5 md:pb-[18svh]">
             <div className="flex flex-col items-center text-center">
               <h1 id="hero-title" ref={titleRef} className="hero-title display text-[clamp(3.6rem,12.4vw,12.5rem)]">
                 <span data-line className="block">
@@ -445,25 +496,87 @@ export default function Experience() {
               </h1>
               <div
                 ref={heroFadeRef}
-                className="mt-7 flex flex-col items-center gap-6 md:mt-10 md:items-start md:self-end md:text-left"
+                className="mt-7 flex flex-col items-center gap-6 md:absolute md:right-[clamp(14px,2.4vw,28px)] md:bottom-28 md:mt-0 md:items-start md:text-left"
               >
-                <p className="max-w-[31ch] text-[clamp(1rem,1.25vw,1.15rem)] leading-snug text-blue text-balance md:text-pretty">
-                  I’m Parth, a developer in Mumbai. These are eleven sites I’ve worked on, for brands that sell
-                  watches, wine, perfume, rice and more.
+                <p className="max-w-[23ch] text-[clamp(1.2rem,1.6vw,1.5rem)] leading-[1.32] font-[450] tracking-[-0.012em] text-ink text-balance md:max-w-[26ch] md:text-pretty">
+                  I design and build websites for brands that sell{' '}
+                  {PRODUCTS.map((x, i) => (
+                    <Fragment key={x.word}>
+                      <span className="product whitespace-nowrap">
+                        {x.poster && (
+                          <span className="thumb" style={{ '--i': i } as CSSProperties} aria-hidden="true">
+                            <Image src={x.poster} alt="" width={96} height={56} sizes="64px" loading="eager" />
+                          </span>
+                        )}
+                        <em>{x.word}</em>,
+                      </span>{' '}
+                    </Fragment>
+                  ))}
+                  and whatever you’re making next.
                 </p>
                 <a href="#work" className="pill pill-dark no-gl-only">
                   See the work
                 </a>
               </div>
             </div>
-            <div className="gl-only absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-sm text-muted md:p-7">
-              <p>Scroll to sort through them</p>
-              <button type="button" className="pill bg-white/70 text-sm" onClick={toggleMotion} aria-pressed={motion.paused}>
+
+            {/* corners: who and where, and which site is passing through right now */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 hidden items-start justify-between px-[clamp(14px,2.4vw,28px)] pt-24 text-sm md:flex">
+              <p className="leading-snug text-muted">
+                Web designer and developer
+                <br />
+                <LocalTime prefix="Mumbai, " />
+              </p>
+              <div className="gl-only text-right" aria-hidden="true">
+                <p className="flex items-center justify-end gap-2 text-muted">
+                  <span className="now-dot" />
+                  Passing through
+                </p>
+                {ribbonProject != null && (
+                  <p key={ribbonProject} className="now-title mt-1">
+                    <span className="display block text-[2rem]">{projects[ribbonProject].title}</span>
+                    <span className="text-muted">{projects[ribbonProject].category}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="gl-only absolute inset-x-0 bottom-0 flex items-center justify-between gap-5 p-4 text-sm text-muted md:justify-end md:p-7">
+              <p>Scroll to start</p>
+              <button type="button" className="pill text-sm" onClick={toggleMotion} aria-pressed={motion.paused}>
                 {motion.paused ? 'Play motion' : 'Pause motion'}
               </button>
             </div>
           </div>
         </section>
+
+        {/* ---------- About: the tunnel ---------- */}
+        <section
+          ref={aboutRef}
+          id="about"
+          className="scene on-night gl-clear bg-night text-white"
+          style={{ '--scene-h': '300svh' } as CSSProperties}
+          aria-labelledby="about-title"
+        >
+          <div className="scene-pin layer grid place-items-center px-5 py-28">
+            <div className="text-center">
+              <h2 id="about-title" className="mb-6 text-sm text-white/60">
+                About me
+              </h2>
+              <p ref={wordsRef} className="reveal-words display mx-auto max-w-[19ch] text-[clamp(2.1rem,4.6vw,4.4rem)] leading-[0.98] text-balance">
+                {INTRO_WORDS.map((w, i) => (
+                  <span key={i} className={`w${HOT_WORDS.has(w) ? ' hot' : ''}`}>
+                    {w}
+                    {i < INTRO_WORDS.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* night fades back to sand before the pile */}
+        <div className="gl-clear h-[35svh] bg-[linear-gradient(var(--color-night),var(--color-paper))]" aria-hidden="true" />
 
         {/* ---------- Index: the pile, with filters ---------- */}
         <section
@@ -489,7 +602,7 @@ export default function Experience() {
                           {n > 0 && (n === pulled.length - 1 ? ' and ' : ', ')}
                           <button
                             type="button"
-                            className="text-ink underline decoration-1 underline-offset-[3px] hover:text-blue"
+                            className="text-ink underline decoration-1 underline-offset-[3px] hover:decoration-orange hover:decoration-2"
                             onClick={() => openProject(i, null)}
                           >
                             {projects[i].title}
@@ -513,7 +626,7 @@ export default function Experience() {
                     <li key={name} className="shrink-0">
                       <button
                         type="button"
-                        className="filter-btn max-md:rounded-full max-md:border-0 max-md:bg-white/75 max-md:px-3.5 max-md:py-2 max-md:aria-pressed:bg-ink max-md:aria-pressed:text-white"
+                        className="filter-btn max-md:rounded-full max-md:border-0 max-md:bg-cream/80 max-md:px-3.5 max-md:py-2 max-md:aria-pressed:bg-orange max-md:aria-pressed:text-ink"
                         aria-pressed={sector === name}
                         onClick={() => setSector(sector === name ? null : name)}
                       >
@@ -544,66 +657,42 @@ export default function Experience() {
           style={{ '--scene-h': '330svh' } as CSSProperties}
           aria-labelledby="strip-title"
         >
-          <div className="scene-pin layer flex flex-col items-center justify-between px-5 pt-24 pb-8 text-center md:pt-28 md:pb-12">
-            <h2 id="strip-title" className="display max-w-[18ch] text-[clamp(2.2rem,4.4vw,4.2rem)] text-balance">
-              Watches, wine, perfume, rice. <em>Each site starts from what the brand sells.</em>
+          <div className="scene-pin layer flex flex-col items-center justify-between px-5 pt-24 pb-8 text-center md:px-10 md:pt-28 md:pb-10">
+            <h2 id="strip-title" className="display max-w-[15ch] text-[clamp(2.3rem,4.6vw,4.4rem)] text-balance">
+              Each site starts from <em>what the brand sells.</em>
             </h2>
-            <div className="flex flex-col items-center gap-3" data-no-pick>
-              <p className="text-sm text-muted" aria-live="polite">
-                <span className="display text-[1.6rem] text-ink">{stripP.title}</span>
-                <span className="block">{stripP.category}</span>
+            <div
+              className="grid w-full items-end gap-3 md:grid-cols-[1fr_minmax(0,38ch)_1fr] md:gap-8 md:text-left"
+              data-no-pick
+              aria-live="polite"
+            >
+              <p key={`t${stripProject}`} className="now-title">
+                <span className="block text-sm text-muted tabular-nums">
+                  {stripProject + 1} / {projects.length}
+                </span>
+                <span className="display block text-[clamp(2rem,3vw,2.8rem)] leading-none">{stripP.title}</span>
+                <span className="mt-1 block text-sm text-muted">{stripP.category}</span>
               </p>
-              <button type="button" className="pill pill-dark" onClick={() => openProject(stripProject, null)}>
-                Open {stripP.title}
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- About: the tunnel ---------- */}
-        <section
-          ref={aboutRef}
-          id="about"
-          className="scene on-night bg-night text-white"
-          style={{ '--scene-h': '340svh' } as CSSProperties}
-          aria-labelledby="about-title"
-        >
-          <div className="scene-pin layer grid place-items-center px-5 py-28">
-            <div className="text-center">
-              <h2 id="about-title" className="mb-6 text-sm text-white/60">
-                About me
-              </h2>
-              <p ref={wordsRef} className="reveal-words display mx-auto max-w-[19ch] text-[clamp(2.1rem,4.6vw,4.4rem)] leading-[0.98] text-balance">
-                {INTRO_WORDS.map((w, i) => (
-                  <span key={i} className={`w${BLUE_WORDS.has(w) ? ' blue' : ''}`}>
-                    {w}
-                    {i < INTRO_WORDS.length - 1 ? ' ' : ''}
-                  </span>
-                ))}
+              <p key={`s${stripProject}`} className="now-title text-[0.95rem] leading-snug text-ink/80 max-md:hidden">
+                {stripP.summary}
               </p>
+              <div className="md:justify-self-end">
+                <button type="button" className="pill pill-dark" onClick={() => openProject(stripProject, null)}>
+                  Open {stripP.title}
+                </button>
+              </div>
             </div>
-          </div>
-        </section>
-
-        <section
-          className="on-night layer bg-[linear-gradient(var(--color-night),var(--color-night)_55%,var(--color-blue))] px-5 pt-10 pb-40 text-white md:px-10 md:pt-16 md:pb-56"
-          aria-label="Skills, experience and education"
-        >
-          <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-3">
-            <AboutList title="What I do" items={profile.capabilities.map((c) => ({ role: c }))} />
-            <AboutList title="Where I’ve worked" items={profile.experience} />
-            <AboutList title="Where I study" items={profile.education} />
           </div>
         </section>
 
         {/* ---------- Work: every project ---------- */}
-        <section ref={workRef} id="work" className="on-blue layer bg-blue px-5 pt-28 pb-24 text-white md:px-10 md:pb-32" aria-labelledby="work-title">
+        <section ref={workRef} id="work" className="on-brown layer bg-brown px-5 pt-28 pb-24 text-sand md:px-10 md:pb-32" aria-labelledby="work-title">
           <div className="mx-auto max-w-[1500px]">
             <div className="mb-10 flex flex-wrap items-end justify-between gap-6 md:mb-14">
               <h2 id="work-title" className="display text-[clamp(3rem,8vw,7.5rem)]">
                 All eleven, <em>up close.</em>
               </h2>
-              <p className="max-w-[30ch] text-white/80">Hover a site to play its recording. Click it for screens, tools and the live link.</p>
+              <p className="max-w-[30ch] text-sand/75">Hover a site to play its recording. Click it for screens, tools and the live link.</p>
             </div>
             <ul className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {projects.map((p, i) => (
@@ -622,48 +711,22 @@ export default function Experience() {
           </div>
         </section>
 
-        {/* ---------- Contact ---------- */}
-        <section ref={contactRef} id="contact" className="on-blue layer bg-blue-deep px-5 pt-24 pb-8 text-white md:px-10 md:pt-36" aria-labelledby="contact-title">
-          <div className="mx-auto max-w-[1500px]">
-            <h2 id="contact-title" className="display text-[clamp(4rem,15vw,15rem)]">
-              Let’s build <em>yours.</em>
-            </h2>
-            <div className="mt-10 grid gap-10 md:mt-14 md:grid-cols-[1fr_auto] md:items-end">
-              <div>
-                <p className="max-w-[36ch] text-lg text-white/85">
-                  Tell me what you sell and what the site needs to do. I’ll write back from Mumbai.
-                </p>
-                <a href={`mailto:${profile.email}`} className="pill mt-6 h-14 px-7 text-lg text-blue-deep">
-                  {profile.email}
-                </a>
-              </div>
-              <ul className="flex flex-wrap gap-2">
-                <li>
-                  <a className="pill pill-ghost" href={profile.linkedin} target="_blank" rel="noopener noreferrer">
-                    LinkedIn
-                  </a>
-                </li>
-                <li>
-                  <a className="pill pill-ghost" href={profile.github} target="_blank" rel="noopener noreferrer">
-                    GitHub
-                  </a>
-                </li>
-                <li>
-                  <a className="pill pill-ghost" href={profile.resume} target="_blank" rel="noopener">
-                    Résumé (PDF)
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <footer className="mt-24 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-6 text-sm text-white/70 md:mt-36">
-              <p>
-                © {new Date().getFullYear()} {profile.name}. <LocalTime />
-              </p>
-              <a href="#top" className="underline underline-offset-4 hover:text-white">
-                Back to the top
-              </a>
-            </footer>
+        <section className="on-brown layer bg-brown px-5 pb-28 text-sand md:px-10 md:pb-40" aria-label="Skills, experience and education">
+          <div className="mx-auto grid max-w-[1500px] gap-12 border-t border-sand/15 pt-12 md:grid-cols-3 md:pt-16">
+            <AboutList title="What I do" items={profile.capabilities.map((c) => ({ role: c }))} />
+            <AboutList title="Where I’ve worked" items={profile.experience} />
+            <AboutList title="Where I study" items={profile.education} />
           </div>
+        </section>
+
+        {/* ---------- Contact: built to start a conversation ---------- */}
+        <section
+          ref={contactRef}
+          id="contact"
+          className="contact on-brown layer px-5 pt-24 text-sand md:px-10 md:pt-32"
+          aria-labelledby="contact-title"
+        >
+          <Contact />
         </section>
       </main>
 
@@ -686,7 +749,7 @@ export default function Experience() {
 
 /* ---------- Pieces ---------- */
 
-function Nav({ active, tone }: { active: string | null; tone: 'dark' | 'light' }) {
+function Nav({ active, tone }: { active: string | null; tone: Tone }) {
   const listRef = useRef<HTMLDivElement>(null)
   const [glide, setGlide] = useState<{ x: number; w: number } | null>(null)
 
@@ -704,8 +767,8 @@ function Nav({ active, tone }: { active: string | null; tone: 'dark' | 'light' }
 
   return (
     <header className="site-nav" data-tone={tone}>
-      <a href="#top" className="justify-self-start text-[0.95rem] font-semibold tracking-tight">
-        Parth Avhad
+      <a href="#top" className="nav-name justify-self-start">
+        Parth <em>Avhad</em>
       </a>
       <nav aria-label="Sections" className="max-md:hidden">
         <div ref={listRef} className="nav-pill">
@@ -721,7 +784,7 @@ function Nav({ active, tone }: { active: string | null; tone: 'dark' | 'light' }
           ))}
         </div>
       </nav>
-      <a href="#contact" className={`pill justify-self-end max-md:col-start-3 ${tone === 'light' ? 'text-blue' : 'pill-blue'}`}>
+      <a href="#contact" className={`pill justify-self-end max-md:col-start-3 ${tone === 'orange' ? 'pill-dark' : 'pill-orange'}`}>
         Start a project
       </a>
     </header>
@@ -789,8 +852,8 @@ function WorkCard({
         )}
       </div>
       <span className="mt-3 flex items-baseline justify-between gap-4">
-        <span className="display text-[1.75rem]">{p.title}</span>
-        <span className="text-right text-sm text-white/75">{p.category}</span>
+        <span className="work-title display text-[1.75rem]">{p.title}</span>
+        <span className="text-right text-sm text-sand/70">{p.category}</span>
       </span>
     </a>
   )
@@ -799,13 +862,13 @@ function WorkCard({
 function AboutList({ title, items }: { title: string; items: { role: string; place?: string; period?: string }[] }) {
   return (
     <div>
-      <h3 className="border-b border-white/20 pb-3 text-sm text-white/60">{title}</h3>
+      <h3 className="border-b border-sand/20 pb-3 text-sm text-sand/60">{title}</h3>
       <ul>
         {items.map((it) => (
-          <li key={it.role + (it.place ?? '')} className="border-b border-white/10 py-3">
+          <li key={it.role + (it.place ?? '')} className="border-b border-sand/10 py-3">
             <p className="font-medium">{it.role}</p>
             {it.place && (
-              <p className="text-sm text-white/65">
+              <p className="text-sm text-sand/70">
                 {it.place}, {it.period}
               </p>
             )}
@@ -814,17 +877,4 @@ function AboutList({ title, items }: { title: string; items: { role: string; pla
       </ul>
     </div>
   )
-}
-
-function LocalTime() {
-  const [t, setT] = useState<string | null>(null)
-  useEffect(() => {
-    const fmt = new Intl.DateTimeFormat('en-IN', { timeZone: profile.timeZone, hour: 'numeric', minute: '2-digit' })
-    const tick = () => setT(fmt.format(new Date()))
-    tick()
-    const id = setInterval(tick, 30_000)
-    return () => clearInterval(id)
-  }, [])
-  if (!t) return null
-  return <span>It’s {t} in Mumbai.</span>
 }
