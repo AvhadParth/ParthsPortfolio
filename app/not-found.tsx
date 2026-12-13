@@ -2,14 +2,12 @@ import Link from 'next/link'
 
 export default function NotFound() {
   return (
-    <main id="main" data-theme="dark" className="grid min-h-svh place-items-center bg-black px-5 text-center text-paper">
-      <div>
-        <p className="display text-[30vw] md:text-[18vw]">404</p>
-        <p className="mt-4 text-[17px] text-ash">This page doesn&apos;t exist. The work does.</p>
-        <Link href="/#work" className="ulink mt-6 inline-block text-[17px]">
-          Go to the work
-        </Link>
-      </div>
+    <main id="main" className="grid min-h-svh place-content-center gap-6 p-6 text-center">
+      <h1 className="display text-[clamp(3rem,10vw,8rem)]">Not on the table.</h1>
+      <p className="text-lg text-muted">This page doesn’t exist. The work does.</p>
+      <Link href="/" className="pill pill-dark mx-auto">
+        Back to the work
+      </Link>
     </main>
   )
 }

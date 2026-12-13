@@ -1,49 +1,33 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Space_Grotesk } from 'next/font/google'
-import Cursor from '@/components/ui/Cursor'
-import Nav from '@/components/navigation/Nav'
-import ProjectTransition from '@/components/animations/ProjectTransition'
-import SmoothScroll from '@/components/animations/SmoothScroll'
+import { Bricolage_Grotesque } from 'next/font/google'
 import './globals.css'
 
-const space = Space_Grotesk({
-  variable: '--font-space',
+const bricolage = Bricolage_Grotesque({
+  variable: '--font-bricolage',
   subsets: ['latin', 'latin-ext'],
-  display: 'swap',
-})
-
-const geist = Geist({
-  variable: '--font-geist',
-  subsets: ['latin', 'latin-ext'],
+  axes: ['opsz', 'wdth'],
   display: 'swap',
 })
 
 const SITE = 'https://parths-portfolio.vercel.app'
+const TITLE = 'Parth Avhad: websites I’ve worked on'
 const DESCRIPTION =
-  'Parth Avhad builds websites and e-commerce experiences in Mumbai. Selected work: The Watch Scanner, Libre, Shiorra, Infinity Services, Yobo, ŚASVA and more.'
+  'The work of Parth Avhad, a developer in Mumbai: The Watch Scanner, Libre, Shiorra, Infinity Services, Yobo, ŚASVA and more. Pick a card up and open it.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: {
-    default: 'Parth Avhad: I build things that make you look twice',
-    template: '%s | Parth Avhad',
-  },
+  title: { default: TITLE, template: '%s | Parth Avhad' },
   description: DESCRIPTION,
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     url: SITE,
     siteName: 'Parth Avhad',
-    title: 'Parth Avhad: I build things that make you look twice',
+    title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Parth Avhad portfolio' }],
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Project cards scattered on a table' }],
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Parth Avhad: I build things that make you look twice',
-    description: DESCRIPTION,
-    images: ['/og-image.jpg'],
-  },
+  twitter: { card: 'summary_large_image', title: TITLE, description: DESCRIPTION, images: ['/og-image.jpg'] },
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
@@ -54,22 +38,18 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
-  colorScheme: 'dark light',
+  themeColor: '#d9dbdf',
+  colorScheme: 'light',
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${space.variable} ${geist.variable}`}>
-      <body>
-        <SmoothScroll>
-          <ProjectTransition>
-            <Nav />
-            {children}
-            <Cursor />
-          </ProjectTransition>
-        </SmoothScroll>
-      </body>
+    <html lang="en" className={bricolage.variable} suppressHydrationWarning>
+      <head>
+        {/* Lets CSS hide the no-JS card grid until the table is laid out. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
+      <body className="table-surface min-h-svh">{children}</body>
     </html>
   )
 }
