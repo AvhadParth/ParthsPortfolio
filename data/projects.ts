@@ -28,6 +28,8 @@ export type Project = {
   id: string
   title: string
   category: string
+  /** Broad market the brand sells in; drives the filters on the home page. */
+  sectors: string[]
   summary: string
   description: string
   contribution?: string
@@ -55,6 +57,7 @@ export const projects: Project[] = [
     id: 'the-watch-scanner',
     title: 'The Watch Scanner',
     category: 'Luxury watch e-commerce',
+    sectors: ['Fashion & luxury'],
     summary:
       'A Dubai boutique for authenticated pre-owned and unworn luxury watches: Rolex, Patek Philippe, Audemars Piguet and more.',
     description: 'Prices in AED, insured UAE delivery, and a boutique at Nikki Beach.',
@@ -68,6 +71,7 @@ export const projects: Project[] = [
     id: 'libre',
     title: 'Libre',
     category: 'Premium beverage website',
+    sectors: ['Food & drink'],
     summary: 'An immersive 3D e-commerce website for Libre, a premium non-alcoholic wine brand.',
     description:
       'Alcohol-free sparkling wine from Extremadura, Spain: a playful, scroll-driven storefront built around the bottles.',
@@ -80,6 +84,7 @@ export const projects: Project[] = [
     id: 'shiorra',
     title: 'Shiorra',
     category: 'Wellness e-commerce',
+    sectors: ['Health & wellness'],
     summary: 'Storefront for Shiōrra, a range of pregnancy and daily-energy supplements.',
     description: '',
     contribution: 'Product design and frontend development.',
@@ -92,6 +97,7 @@ export const projects: Project[] = [
     id: 'infinity-services',
     title: 'Infinity Services',
     category: 'Corporate website',
+    sectors: ['Corporate'],
     summary: 'Corporate website for a Navi Mumbai water treatment and laboratory solutions company.',
     description: '',
     technologies: ['Next.js', 'Vercel'],
@@ -103,6 +109,7 @@ export const projects: Project[] = [
     id: 'yobo',
     title: 'Yobo',
     category: 'Lingerie e-commerce',
+    sectors: ['Fashion & luxury'],
     summary: 'E-commerce for YOBO, a European lingerie brand now in India, making bras and briefs for real bodies.',
     description: '',
     contribution: 'Shopify e-commerce development.',
@@ -115,6 +122,7 @@ export const projects: Project[] = [
     id: 'sasva',
     title: 'ŚASVA',
     category: 'Luxury fragrance e-commerce',
+    sectors: ['Beauty & fragrance'],
     summary: 'E-commerce for Śasva, a luxury Indian eau de parfum house launching in Dubai and the United States.',
     description: 'Perfumes with two names, a story each, and hand-illustrated gift boxes. In development.',
     technologies: ['Astro', 'Vercel'],
@@ -126,6 +134,7 @@ export const projects: Project[] = [
     id: 'little-cubbie',
     title: 'Little Cubbie',
     category: 'Landing page',
+    sectors: ['Kids'],
     summary:
       'Landing page for Little Cubbie, story toys with a tiny chip inside: tap one on a phone and it tells your child stories, songs and games.',
     description: '',
@@ -138,6 +147,7 @@ export const projects: Project[] = [
     id: 'aeroplane-rice',
     title: 'Aeroplane Rice',
     category: 'Food brand e-commerce',
+    sectors: ['Food & drink'],
     summary: 'Website and online store for Aeroplane, an aged Indian basmati rice brand.',
     description:
       'Heritage storytelling and a full shop for a basmati brand that rests its rice for eight months before milling.',
@@ -150,6 +160,7 @@ export const projects: Project[] = [
     id: 'stylish-naari',
     title: 'Stylish Naari',
     category: 'Fashion e-commerce',
+    sectors: ['Fashion & luxury'],
     summary: 'Online store for Stylish Naari, handwoven sarees in rich colours: tradition, reimagined for today.',
     description: '',
     technologies: ['Vercel'],
@@ -161,6 +172,7 @@ export const projects: Project[] = [
     id: 'quint-home',
     title: 'Quint Home',
     category: 'Home fragrance e-commerce',
+    sectors: ['Beauty & fragrance', 'Home'],
     summary: 'E-commerce for a Mumbai home-fragrance brand: waterless diffusers and fragrance oils.',
     description: '',
     technologies: ['Next.js', 'Vercel'],
@@ -172,6 +184,7 @@ export const projects: Project[] = [
     id: 'tatvyra',
     title: 'Tatvyra',
     category: 'Wellness food brand',
+    sectors: ['Food & drink', 'Health & wellness'],
     summary: 'Website for Tatvyra, clean-label wellness essentials: nut butters, moringa, spirulina and raw honey.',
     description: '',
     technologies: ['Vercel'],

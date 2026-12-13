@@ -55,12 +55,14 @@ export default function ProjectDialog({ projects, index, getOrigin, onNavigate, 
           },
         )
       }
-      gsap.fromTo([bar.current, ...reveal], { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, duration: reduced ? 0 : 1, ease: 'expo.out', stagger: 0.08, delay: reduced ? 0 : 0.5 })
+      d.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+      // opacity, not visibility: hidden content would drop keyboard focus
+      gsap.fromTo([bar.current, ...reveal], { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: reduced ? 0 : 1, ease: 'expo.out', stagger: 0.08, delay: reduced ? 0 : 0.5 })
     } else if (shownIndex.current !== index) {
       d.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })
       if (!reduced) {
         gsap.fromTo(media.current, { clipPath: 'inset(0% 0% 100% 0% round 18px)' }, { clipPath: 'inset(0% 0% 0% 0% round 18px)', duration: 0.9, ease: 'expo.inOut', clearProps: 'clipPath' })
-        gsap.fromTo(reveal, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.07, delay: 0.25 })
+        gsap.fromTo(reveal, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.07, delay: 0.25 })
       }
     }
     shownIndex.current = index
@@ -123,6 +125,7 @@ export default function ProjectDialog({ projects, index, getOrigin, onNavigate, 
     <dialog
       ref={dialog}
       className="sheet"
+      data-lenis-prevent
       aria-labelledby="project-title"
       {...{ closedby: 'any' }}
       onKeyDown={(e) => {
@@ -143,7 +146,7 @@ export default function ProjectDialog({ projects, index, getOrigin, onNavigate, 
               <button type="button" className="pill" onClick={() => go(1)}>
                 Next
               </button>
-              <button type="button" className="pill pill-dark" onClick={close} autoFocus>
+              <button type="button" className="pill pill-dark" onClick={close} data-autofocus>
                 Close
               </button>
             </div>

@@ -1,79 +1,92 @@
 @import 'tailwindcss';
 
 /*
- * The table: one cool grey surface, real objects (cards, pills) lying on it.
- * Everything interactive is white or black; the work supplies the colour.
+ * Paper-grey page, ink type, one cobalt blue. The project screenshots are the
+ * only other colour. Display type is Instrument Serif; everything else Geist.
  */
 @theme {
-  --color-table: #d9dbdf;
-  --color-table-2: #cdd0d5;
-  --color-ink: #000000;
-  --color-muted: #555960;
-  --color-card: #ffffff;
-  --color-focus: #2747ff;
+  --color-paper: #e4e4e0;
+  --color-ink: #101114;
+  --color-muted: #55575d;
+  --color-blue: #2b3dff;
+  --color-blue-deep: #1d2bd6;
+  --color-night: #0b0c10;
+  --color-focus: #2b3dff;
 
-  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), 'Times New Roman', serif;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
   html {
-    background: var(--color-table);
+    background: var(--color-paper);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   body {
     font-family: var(--font-sans);
+    overflow-x: clip;
   }
   ::selection {
-    background: #000;
+    background: var(--color-blue);
     color: #fff;
   }
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 3px;
   }
+  .on-blue :focus-visible,
+  .on-night :focus-visible {
+    outline-color: #fff;
+  }
+}
+
+/* Lenis smooth scrolling. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 @layer components {
-  /* Dotted cutting-mat surface. */
-  .table-surface {
-    background-color: var(--color-table);
-    background-image: radial-gradient(rgb(20 24 34 / 0.16) 1px, transparent 1.2px);
-    background-size: 22px 22px;
-    background-position: -11px -11px;
-  }
-
   .display {
-    font-weight: 700;
-    font-variation-settings: 'opsz' 96, 'wdth' 82;
-    letter-spacing: -0.022em;
-    line-height: 0.92;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 0.9;
+  }
+  .display em {
+    font-style: italic;
+    letter-spacing: -0.035em;
   }
 
-  /* Floating controls: they sit on the table like the cards do. */
+  /* ---------- Controls ---------- */
+
   .pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    height: 2.5rem;
-    padding-inline: 1rem;
+    min-height: 2.5rem;
+    padding-inline: 1.05rem;
     border-radius: 999px;
     background: #fff;
-    color: #000;
+    color: var(--color-ink);
     font-size: 0.9375rem;
     font-weight: 500;
     white-space: nowrap;
-    box-shadow:
-      0 1px 1px rgb(0 0 0 / 0.06),
-      0 6px 16px -8px rgb(0 0 0 / 0.3);
     transition:
-      transform 0.4s var(--ease-out-expo),
-      background-color 0.2s,
-      color 0.2s;
+      transform 0.45s var(--ease-out-expo),
+      background-color 0.25s,
+      color 0.25s;
   }
   .pill:hover {
     transform: translateY(-2px);
@@ -82,166 +95,258 @@
     transform: translateY(0) scale(0.97);
   }
   .pill-dark {
-    background: #000;
+    background: var(--color-ink);
     color: #fff;
   }
+  .pill-blue {
+    background: var(--color-blue);
+    color: #fff;
+  }
+  .pill-ghost {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  }
 
-  /* ---------- Cards ---------- */
+  /* ---------- Navigation ---------- */
 
-  .stage {
+  .site-nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: 14px clamp(14px, 2.4vw, 28px);
+    pointer-events: none;
+    transition: color 0.4s;
+  }
+  .site-nav > * {
+    pointer-events: auto;
+  }
+  .site-nav[data-tone='light'] {
+    color: #fff;
+  }
+  .nav-pill {
     position: relative;
+    display: flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.72);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.4);
+  }
+  .nav-pill a {
+    position: relative;
+    z-index: 1;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    color: var(--color-ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 0.3s;
+  }
+  .nav-pill a[aria-current='true'] {
+    color: #fff;
+  }
+  .nav-glider {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    border-radius: 999px;
+    background: var(--color-ink);
+    transition:
+      translate 0.55s var(--ease-out-expo),
+      width 0.55s var(--ease-out-expo),
+      opacity 0.3s;
+  }
+
+  /* ---------- Scroll scenes ---------- */
+
+  /*
+   * With WebGL each scene is tall and its content pins to the viewport while
+   * the cards behind it change formation. Without it (reduced motion, no
+   * WebGL) scenes are ordinary blocks.
+   */
+  .scene {
+    position: relative;
+  }
+  .scene-pin {
+    position: relative;
+  }
+  :root.gl .scene {
+    height: var(--scene-h, 200svh);
+  }
+  :root.gl .scene-pin {
+    position: sticky;
+    top: 0;
     height: 100svh;
     overflow: clip;
-    isolation: isolate;
-    --u: clamp(170px, 17vw, 260px);
+  }
+  :root:not(.gl) .gl-only {
+    display: none !important;
+  }
+  :root:not(.js) .js-only {
+    display: none !important;
+  }
+  :root.gl .no-gl-only {
+    display: none !important;
   }
 
-  .card {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--u);
-    display: block;
-    color: #000;
-    text-decoration: none;
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-    will-change: transform;
-    --dim: 0;
-  }
-  .card:focus-visible {
-    outline: none;
-  }
-  .card:focus-visible .card-face {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 4px;
-  }
-
-  .card-tilt {
-    display: block;
-    transform-origin: 50% 60%;
-  }
-  .card-skew {
-    display: block;
-  }
-
-  .card-face {
-    position: relative;
-    display: block;
-    padding: 6px;
-    border-radius: 16px;
-    background: var(--color-card);
-    box-shadow:
-      0 1px 1px rgb(0 0 0 / 0.08),
-      0 10px 18px -10px rgb(0 0 0 / 0.35),
-      0 30px 50px -30px rgb(0 0 0 / 0.35);
-    transition: box-shadow 0.5s var(--ease-out-expo);
-  }
-  .card-face::after {
-    content: '';
-    position: absolute;
+  .stage-canvas {
+    position: fixed;
     inset: 0;
-    border-radius: inherit;
-    background: #0d0f14;
-    opacity: var(--dim);
+    z-index: 1;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
   }
-  .card.is-lifted .card-face {
-    box-shadow:
-      0 2px 2px rgb(0 0 0 / 0.08),
-      0 24px 34px -14px rgb(0 0 0 / 0.38),
-      0 60px 80px -40px rgb(0 0 0 / 0.4);
+  :root:not(.gl) .stage-canvas {
+    display: none;
+  }
+  .layer {
+    position: relative;
+    z-index: 2;
   }
 
-  .card-media {
-    position: relative;
+  /* The headline is drawn into the 3D scene; the text stays for assistive tech. */
+  :root.gl .hero-title {
+    opacity: 0;
+  }
+
+  /* Blue marker that sweeps across a phrase as it scrolls into place. */
+  .marker {
+    padding-inline: 0.08em;
+    margin-inline: -0.08em;
+    background-image: linear-gradient(var(--color-blue), var(--color-blue));
+    background-repeat: no-repeat;
+    background-position: 0 58%;
+    background-size: calc(var(--hl, 1) * 100%) 82%;
+    color: color-mix(in oklab, #fff calc(var(--hl, 1) * 100%), var(--color-ink));
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Words light up one by one in the dark section. */
+  .reveal-words .w {
+    transition: color 0.5s var(--ease-out-expo);
+  }
+  :root.gl .reveal-words .w {
+    color: #474a55;
+  }
+  :root.gl .reveal-words .w.on {
+    color: #fff;
+  }
+  :root.gl .reveal-words .w.blue.on {
+    color: #8e9bff;
+  }
+
+  .filter-btn {
+    display: flex;
+    width: 100%;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.4rem 0.2rem;
+    border-bottom: 1px solid rgb(16 17 20 / 0.14);
+    color: var(--color-muted);
+    font-size: 0.95rem;
+    text-align: left;
+    transition: color 0.25s;
+  }
+  .filter-btn:hover,
+  .filter-btn[aria-pressed='true'] {
+    color: var(--color-ink);
+  }
+  .filter-btn .count {
+    font-variant-numeric: tabular-nums;
+  }
+  .filter-btn[aria-pressed='true'] .dot {
+    background: var(--color-blue);
+  }
+  .filter-btn .dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.6rem;
+    border-radius: 999px;
+    background: rgb(16 17 20 / 0.18);
+    transition: background-color 0.25s;
+  }
+
+  .cursor-label {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.85;
+    transition:
+      opacity 0.2s,
+      scale 0.35s var(--ease-out-expo);
+  }
+  .cursor-label.is-on {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* ---------- Work grid ---------- */
+
+  .work-card {
     display: block;
+    width: 100%;
+    text-align: left;
+    color: #fff;
+  }
+  .work-media {
+    position: relative;
     overflow: hidden;
-    border-radius: 11px;
-    background: #e8e9ec;
+    border-radius: 14px;
+    background: var(--color-blue-deep);
     aspect-ratio: 1280 / 752;
+    box-shadow: 0 24px 40px -28px rgb(0 0 30 / 0.7);
   }
-  .card[data-shape='square'] .card-media {
-    aspect-ratio: 1;
-  }
-  .card[data-shape='portrait'] .card-media {
-    aspect-ratio: 4 / 5;
-  }
-  .card-media video {
+  .work-media img,
+  .work-media video {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: 50% 0;
-    pointer-events: none;
+    transition: scale 0.9s var(--ease-out-expo);
+  }
+  .work-media video {
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .work-card:hover .work-media video.is-ready,
+  .work-card:focus-visible .work-media video.is-ready {
+    opacity: 1;
+  }
+  .work-card:hover .work-media img {
+    scale: 1.03;
+  }
+  .work-card:focus-visible {
+    outline: none;
+  }
+  .work-card:focus-visible .work-media {
+    outline: 3px solid #fff;
+    outline-offset: 4px;
   }
 
-  .card-label {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 9px 6px 4px;
-    line-height: 1.15;
-  }
-  .card-title {
-    font-size: 0.875rem;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-  .card-cat {
-    overflow: hidden;
-    font-size: 0.75rem;
-    color: var(--color-muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* Interaction affordances per arrangement. */
-  .stage[data-mode='scatter'] .card,
-  .stage[data-mode='deck'] .card {
-    cursor: grab;
-  }
-  .stage .card.is-held {
-    cursor: grabbing;
-  }
-  .stage[data-mode='ring'] {
-    cursor: grab;
-    touch-action: pan-y;
-  }
-  .stage[data-mode='ring'] .card {
-    cursor: inherit;
-  }
-  .stage[data-mode='ring'].is-spinning {
-    cursor: grabbing;
-  }
-  .stage[data-mode='grid'] .card-skew {
-    transform: skewY(calc(var(--skew, 0) * 1deg));
-  }
-
-  /* Without JavaScript the cards are an ordinary grid of links. */
-  .stage.is-static {
-    height: auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    align-items: start;
-    gap: 20px;
-    padding: 240px 24px 120px;
-  }
-  .stage.is-static .card {
-    position: relative;
-    width: auto;
-  }
-  :root.js .stage.is-static .card {
-    visibility: hidden;
-  }
-  :root:not(.js) .js-only {
-    display: none;
-  }
-
-  /* ---------- Dialogs ---------- */
+  /* ---------- Dialog ---------- */
 
   dialog.sheet {
     margin: 0;
@@ -252,7 +357,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: #000;
+    color: var(--color-ink);
   }
   dialog.sheet:modal {
     overscroll-behavior: contain;
@@ -260,7 +365,7 @@
   dialog.sheet::backdrop {
     overflow: hidden;
     overscroll-behavior: contain;
-    background: rgb(217 219 223 / 0.95);
+    background: rgb(228 228 224 / 0.96);
     backdrop-filter: blur(18px);
     opacity: 1;
     transition: opacity 0.45s var(--ease-out-expo);
@@ -271,62 +376,6 @@
   @starting-style {
     dialog.sheet[open]::backdrop {
       opacity: 0;
-    }
-  }
-
-  dialog.drawer {
-    margin: 0 0 0 auto;
-    width: min(100%, 34rem);
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    padding: 0;
-    border: 0;
-    background: #fff;
-    color: #000;
-    translate: 100% 0;
-    transition:
-      translate 0.6s var(--ease-out-expo),
-      overlay 0.6s allow-discrete,
-      display 0.6s allow-discrete;
-  }
-  dialog.drawer[open] {
-    translate: 0 0;
-  }
-  @starting-style {
-    dialog.drawer[open] {
-      translate: 100% 0;
-    }
-  }
-  dialog.drawer:modal {
-    overscroll-behavior: contain;
-  }
-  dialog.drawer::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
-    background: rgb(0 0 0 / 0.25);
-    opacity: 0;
-    transition:
-      opacity 0.6s var(--ease-out-expo),
-      overlay 0.6s allow-discrete,
-      display 0.6s allow-discrete;
-  }
-  dialog.drawer[open]::backdrop {
-    opacity: 1;
-  }
-  @starting-style {
-    dialog.drawer[open]::backdrop {
-      opacity: 0;
-    }
-  }
-
-  .caption-in {
-    animation: caption-in 0.7s var(--ease-out-expo) both;
-  }
-  @keyframes caption-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.35em);
     }
   }
 
@@ -341,12 +390,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog.drawer,
-  dialog.drawer::backdrop,
-  dialog.sheet::backdrop {
+  dialog.sheet::backdrop,
+  .work-media img,
+  .pill {
     transition: none;
-  }
-  .caption-in {
-    animation: none;
   }
 }

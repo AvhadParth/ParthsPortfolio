@@ -31,3 +31,6 @@ public/screen_recording/
 out
 next-env.d.ts
 *.tsbuildinfo
+
+# Design references from Parth (large, local only)
+reference videos/

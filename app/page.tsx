@@ -1,5 +1,5 @@
-import CardTable from '@/components/CardTable'
+import Experience from '@/components/Experience'
 
 export default function Home() {
-  return <CardTable />
+  return <Experience />
 }
