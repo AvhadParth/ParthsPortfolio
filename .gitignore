@@ -25,3 +25,9 @@ dist-ssr
 
 # Local design reference (large video, not for deployment)
 public/screen_recording/
+
+# Next.js
+.next
+out
+next-env.d.ts
+*.tsbuildinfo

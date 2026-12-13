@@ -1,0 +1,235 @@
+@import 'tailwindcss';
+
+/* ── Design tokens ─────────────────────────────────────────────── */
+@theme {
+  --color-paper: #ecE9e1;
+  --color-paper-2: #e2ded4;
+  --color-charcoal: #1d1d1b;
+  --color-black: #000;
+  --color-lime: #d4ff2a;
+  --color-stone: #5c5a54; /* secondary text on paper: 6.2:1 */
+  --color-ash: #a09e96; /* secondary text on black: 7.6:1 */
+
+  --font-display: var(--font-space), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+/* ── Base ──────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    background: var(--color-black);
+    color: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-black);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  [data-theme='light'] :focus-visible,
+  [data-theme='lime'] :focus-visible {
+    outline-color: var(--color-black);
+  }
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* The custom cursor replaces the system one only on fine pointers. */
+@media (pointer: fine) {
+  html.has-cursor,
+  html.has-cursor * {
+    cursor: none;
+  }
+  html.has-cursor input,
+  html.has-cursor textarea {
+    cursor: text;
+  }
+}
+
+@layer components {
+/* ── Type ──────────────────────────────────────────────────────── */
+.display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.84;
+  text-transform: uppercase;
+}
+/* Masked line for reveal animations: the inner span slides up inside it. */
+.line {
+  display: block;
+  overflow: clip;
+  padding-block: 0.06em;
+  margin-block: -0.06em;
+}
+.line > span {
+  display: block;
+}
+/* Stroke in the current colour, no fill. */
+.outline-text {
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px currentColor;
+}
+
+/* Underline that draws in on hover/focus. */
+.ulink {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.6s var(--ease-expo);
+}
+.ulink:hover,
+.ulink:focus-visible {
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+}
+
+/* ── Browser window ────────────────────────────────────────────── */
+.bw {
+  --bw-radius: 10px;
+  position: relative;
+  border-radius: var(--bw-radius);
+  background: var(--color-charcoal);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.06) inset,
+    0 2px 4px rgb(0 0 0 / 0.18),
+    0 30px 60px -18px rgb(0 0 0 / 0.45);
+}
+/* The double take: a lime echo of the frame slides out behind it. */
+.bw::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--color-lime);
+  border-radius: var(--bw-radius);
+  translate: 0 0;
+  opacity: 0;
+  transition:
+    translate 0.7s var(--ease-expo),
+    opacity 0.3s;
+}
+.bw[data-active='true']::before {
+  translate: 16px 16px;
+  opacity: 1;
+}
+.bw-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11px;
+  color: var(--color-ash);
+}
+.bw-screen {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1280 / 752;
+  border-radius: 0 0 var(--bw-radius) var(--bw-radius);
+  background: #111;
+}
+.bw-screen > video,
+.bw-screen > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+}
+
+/* ── Playground ────────────────────────────────────────────────── */
+/* The pinned canvas needs width and motion; everyone else gets the list. */
+.pg-canvas {
+  display: none;
+}
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .pg-canvas {
+    display: block;
+  }
+  .pg-list {
+    display: none;
+  }
+}
+.pg-win {
+  transition: opacity 0.5s;
+}
+.pg-canvas[data-hovering='true'] .pg-win[data-active='false'] .bw {
+  opacity: 0.42;
+}
+.pg-canvas .bw {
+  transition: opacity 0.5s;
+}
+/* Each list item un-crops as it scrolls into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pg-item .bw {
+      animation: uncrop linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+@keyframes uncrop {
+  from {
+    clip-path: inset(18% 8% 18% 8% round 10px);
+    scale: 0.94;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 10px);
+    scale: 1;
+  }
+}
+
+@layer components {
+/* ── Lab bench ─────────────────────────────────────────────────── */
+.crosshairs {
+  --c: rgb(255 255 255 / 0.35);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 14px 1px,
+    linear-gradient(var(--c), var(--c)) top left / 1px 14px,
+    linear-gradient(var(--c), var(--c)) top right / 14px 1px,
+    linear-gradient(var(--c), var(--c)) top right / 1px 14px,
+    linear-gradient(var(--c), var(--c)) bottom left / 14px 1px,
+    linear-gradient(var(--c), var(--c)) bottom left / 1px 14px,
+    linear-gradient(var(--c), var(--c)) bottom right / 14px 1px,
+    linear-gradient(var(--c), var(--c)) bottom right / 1px 14px;
+  background-repeat: no-repeat;
+}
+
+/* ── Utilities ─────────────────────────────────────────────────── */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+}
